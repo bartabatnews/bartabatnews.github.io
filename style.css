@@ -160,7 +160,7 @@ footer a { color: var(--gold); text-decoration: none; }
 .owner-hero { position: relative; overflow: hidden; border-radius: 0 0 28px 28px; min-height: 78vh; display: flex; align-items: flex-end; }
 .owner-hero .obg { position: absolute; inset: 0; background: url('images/owner-full.jpg') 22% 0 / cover no-repeat; }
 @media (min-width: 900px) {
-  .owner-hero .obg { background-size: auto 150%; background-position: 18% 25%; }
+  .owner-hero .obg { background-size: auto 150%; background-position: 80% 25%; }
 }
 .owner-hero .oveil { position: absolute; inset: 0; background:
   linear-gradient(to top, rgba(7,13,31,.98) 12%, rgba(7,13,31,.55) 45%, rgba(7,13,31,.25) 75%, rgba(7,13,31,.45)),
@@ -173,3 +173,10 @@ footer a { color: var(--gold); text-decoration: none; }
   .owner-hero .obg { background-position: 30% 0; }
   .owner-hero h1 { font-size: 28px; }
 }
+
+/* contact cards */
+.contact-cards{display:grid;grid-template-columns:minmax(0,560px);justify-content:center;gap:18px;margin-top:22px}
+.ccard h3{margin:.2em 0 .3em;font-size:1.25rem}
+.ccard .btn{margin-top:10px}
+.obtn{margin-top:14px;display:inline-block}
+@media(max-width:640px){.contact-cards{grid-template-columns:1fr}}
