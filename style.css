@@ -170,7 +170,9 @@ footer a { color: var(--gold); text-decoration: none; }
 .owner-hero .orole { color: var(--gold2); font-weight: 700; font-size: 16px; margin: 6px 0 10px; }
 .owner-hero .obio { max-width: 560px; margin: 0 auto; color: #e6eaf3; font-size: 15.5px; text-shadow: 0 2px 12px rgba(0,0,0,.6); }
 @media (max-width: 640px) {
-  .owner-hero .obg { background-position: 50% 0; }
+  .owner-hero { min-height: 100vh; min-height: 100svh; align-items: center; }
+  .owner-hero .obg { background-size: auto 105%; background-position: 50% 60px; }
+  .owner-hero .oinner { padding: 220px 16px 48px; }
   .owner-hero h1 { font-size: 28px; }
 }
 
