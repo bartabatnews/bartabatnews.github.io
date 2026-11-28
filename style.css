@@ -155,3 +155,21 @@ footer a { color: var(--gold); text-decoration: none; }
   .js .reveal { opacity: 1; transform: none; transition: none; }
   html { scroll-behavior: auto; }
 }
+
+/* owner page hero */
+.owner-hero { position: relative; overflow: hidden; border-radius: 0 0 28px 28px; min-height: 78vh; display: flex; align-items: flex-end; }
+.owner-hero .obg { position: absolute; inset: 0; background: url('images/owner-full.jpg') 22% 0 / cover no-repeat; }
+@media (min-width: 900px) {
+  .owner-hero .obg { background-size: auto 150%; background-position: 18% 25%; }
+}
+.owner-hero .oveil { position: absolute; inset: 0; background:
+  linear-gradient(to top, rgba(7,13,31,.98) 12%, rgba(7,13,31,.55) 45%, rgba(7,13,31,.25) 75%, rgba(7,13,31,.45)),
+  linear-gradient(to left, rgba(7,13,31,.85) 0%, rgba(7,13,31,.2) 55%); }
+.owner-hero .oinner { position: relative; text-align: center; padding: 140px 16px 48px; }
+.owner-hero h1 { font-size: 38px; font-weight: 800; margin-top: 14px; }
+.owner-hero .orole { color: var(--gold2); font-weight: 700; font-size: 16px; margin: 6px 0 10px; }
+.owner-hero .obio { max-width: 560px; margin: 0 auto; color: #e6eaf3; font-size: 15.5px; text-shadow: 0 2px 12px rgba(0,0,0,.6); }
+@media (max-width: 640px) {
+  .owner-hero .obg { background-position: 30% 0; }
+  .owner-hero h1 { font-size: 28px; }
+}
