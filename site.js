@@ -54,3 +54,52 @@ document.documentElement.classList.add('js');
   resize(); make(); tick();
   window.addEventListener('resize', function () { resize(); make(); });
 })();
+
+// Live posts added by the site admins (Firestore, public read)
+(function () {
+  var boxes = document.querySelectorAll('[data-live]');
+  if (!boxes.length) return;
+  var URL = 'https://firestore.googleapis.com/v1/projects/bartabat-news/databases/(default)/documents:runQuery';
+  function val(f, k) { return f && f[k] && (f[k].stringValue || ''); }
+  function parse(rows) {
+    return rows.filter(function (r) { return r.document; }).map(function (r) {
+      var f = r.document.fields || {};
+      var imgs = ((f.images && f.images.arrayValue && f.images.arrayValue.values) || []).map(function (v) { return v.stringValue; })
+        .filter(function (s) { return /^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(s || ''); });
+      return { tag: val(f, 'tag'), text: val(f, 'text'), date: val(f, 'date'), video: val(f, 'video'), images: imgs };
+    });
+  }
+  function render(posts) {
+    boxes.forEach(function (box) {
+      var n = parseInt(box.getAttribute('data-live'), 10) || 20;
+      box.textContent = '';
+      posts.slice(0, n).forEach(function (p) {
+        var a = document.createElement('article'); a.className = 'post glass in';
+        var h = document.createElement('div'); h.className = 'post-head';
+        var t = document.createElement('span'); t.className = 'tag'; t.textContent = p.tag;
+        var d = document.createElement('time'); d.textContent = p.date;
+        h.appendChild(t); h.appendChild(d); a.appendChild(h);
+        var tx = document.createElement('p'); tx.className = 'post-text'; tx.textContent = p.text; a.appendChild(tx);
+        if (p.images.length) {
+          var g = document.createElement('div'); g.className = 'post-gal';
+          p.images.forEach(function (s) { var i = document.createElement('img'); i.src = s; i.alt = ''; i.loading = 'lazy'; g.appendChild(i); });
+          a.appendChild(g);
+        }
+        if (/^https:\/\/(www\.)?facebook\.com\//.test(p.video || '')) {
+          var w = document.createElement('div'); w.className = 'video-frame';
+          var fr = document.createElement('iframe');
+          fr.src = 'https://www.facebook.com/plugins/video.php?href=' + encodeURIComponent(p.video) + '&show_text=false';
+          fr.setAttribute('allowfullscreen', ''); fr.setAttribute('scrolling', 'no'); fr.loading = 'lazy'; fr.title = 'فيديو';
+          w.appendChild(fr); a.appendChild(w);
+        }
+        box.appendChild(a);
+      });
+    });
+  }
+  try { var c = JSON.parse(sessionStorage.getItem('bt_live') || 'null'); if (c && Date.now() - c.t < 120000) { render(c.p); return; } } catch (e) {}
+  fetch(URL, { method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ structuredQuery: { from: [{ collectionId: 'posts' }], orderBy: [{ field: { fieldPath: 'ts' }, direction: 'DESCENDING' }], limit: 20 } }) })
+    .then(function (r) { return r.json(); })
+    .then(function (rows) { var p = parse(rows); try { sessionStorage.setItem('bt_live', JSON.stringify({ t: Date.now(), p: p })); } catch (e) {} render(p); })
+    .catch(function () {});
+})();

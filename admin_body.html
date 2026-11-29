@@ -1,0 +1,66 @@
+<section class="admin">
+  <h2 class="page-title">لوحة الإدارة</h2>
+
+  <div id="a-login" class="glass pad" hidden>
+    <p class="lead">دخول المشرفين فقط. اكتب الإيميل وكلمة السر.</p>
+    <form id="f-login" class="aform">
+      <label>الإيميل<input id="l-email" type="email" autocomplete="username" required dir="ltr"></label>
+      <label>كلمة السر<input id="l-pass" type="password" autocomplete="current-password" required dir="ltr"></label>
+      <button class="btn gold" type="submit">دخول</button>
+      <button class="btn linkish" type="button" id="b-forgot">نسيت كلمة السر / أول مرة أدخل</button>
+    </form>
+    <p id="l-msg" class="amsg" role="status"></p>
+  </div>
+
+  <div id="a-denied" class="glass pad" hidden>
+    <p class="lead">الحساب ده مش مشرف على الموقع.</p>
+    <button class="btn" id="b-out2" type="button">تسجيل الخروج</button>
+  </div>
+
+  <div id="a-app" hidden>
+    <div class="glass pad abar">
+      <span>مرحبًا <b id="a-who" dir="ltr"></b></span>
+      <button class="btn" id="b-out" type="button">تسجيل الخروج</button>
+    </div>
+
+    <div class="glass pad">
+      <h3>خبر جديد</h3>
+      <form id="f-post" class="aform">
+        <label>القسم
+          <select id="p-tag">
+            <option>أخبار</option><option>رياضة</option><option>تعليم</option><option>ثقافة</option>
+            <option>تهنئة</option><option>عزاء</option><option>خدمات</option><option>إعلان</option><option>حكاية</option>
+          </select>
+        </label>
+        <label>النص
+          <textarea id="p-text" rows="7" required placeholder="اكتب الخبر هنا"></textarea>
+        </label>
+        <label>صور (حتى ٣)
+          <input id="p-img" type="file" accept="image/*" multiple>
+        </label>
+        <div id="p-prev" class="prev"></div>
+        <label>رابط فيديو من فيسبوك (اختياري)
+          <input id="p-video" type="url" dir="ltr" placeholder="https://www.facebook.com/.../videos/123">
+        </label>
+        <button class="btn gold" type="submit" id="p-go">نشر</button>
+      </form>
+      <p id="p-msg" class="amsg" role="status"></p>
+    </div>
+
+    <div class="glass pad">
+      <h3>الأخبار اللي نشرتها من هنا</h3>
+      <div id="a-posts"></div>
+    </div>
+
+    <div class="glass pad">
+      <h3>المشرفون</h3>
+      <p class="lead small">صاحب الموقع مشرف دائمًا. أي مشرف تضيفه يوصله إيميل ليحدد كلمة السر بنفسه.</p>
+      <ul id="a-admins" class="alist"></ul>
+      <form id="f-admin" class="aform">
+        <label>إيميل مشرف جديد<input id="n-email" type="email" dir="ltr" required placeholder="name@gmail.com"></label>
+        <button class="btn" type="submit">إضافة مشرف</button>
+      </form>
+      <p id="n-msg" class="amsg" role="status"></p>
+    </div>
+  </div>
+</section>
