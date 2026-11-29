@@ -120,3 +120,14 @@ function setupMore() {
   });
 }
 window.addEventListener('load', setupMore);
+
+(function () {
+  var btn = document.getElementById('theme-btn'); if (!btn) return;
+  var root = document.documentElement;
+  function paint() { var l = root.getAttribute('data-theme') === 'light'; btn.textContent = l ? '🌙 الوضع الداكن' : '☀️ الوضع الفاتح'; }
+  btn.addEventListener('click', function () {
+    var n = root.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
+    root.setAttribute('data-theme', n); try { localStorage.setItem('bt_theme', n); } catch (e) {} paint();
+  });
+  paint();
+})();
