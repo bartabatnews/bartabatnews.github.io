@@ -79,7 +79,10 @@ document.documentElement.classList.add('js');
         var t = document.createElement('span'); t.className = 'tag'; t.textContent = p.tag;
         var d = document.createElement('time'); d.textContent = p.date;
         h.appendChild(t); h.appendChild(d); a.appendChild(h);
-        var tx = document.createElement('p'); tx.className = 'post-text'; tx.textContent = p.text; a.appendChild(tx);
+        var ls = String(p.text).split('\n').map(function (x) { return x.trim(); }).filter(Boolean);
+        if (ls.length > 1 && ls[0].length <= 110) { var ti = document.createElement('h3'); ti.className = 'post-title'; ti.textContent = ls.shift(); a.appendChild(ti); }
+        var tx = document.createElement('div'); tx.className = 'post-text post-body';
+        ls.forEach(function (l) { var pp = document.createElement('p'); pp.textContent = l; tx.appendChild(pp); }); a.appendChild(tx);
         if (p.images.length) {
           var g = document.createElement('div'); g.className = 'post-gal';
           p.images.forEach(function (s) { var i = document.createElement('img'); i.src = s; i.alt = ''; i.loading = 'lazy'; g.appendChild(i); });
@@ -92,9 +95,11 @@ document.documentElement.classList.add('js');
           fr.setAttribute('allowfullscreen', ''); fr.setAttribute('scrolling', 'no'); fr.loading = 'lazy'; fr.title = 'فيديو';
           w.appendChild(fr); a.appendChild(w);
         }
+        var ft = document.createElement('div'); ft.className = 'post-foot'; var sa = document.createElement('a'); sa.className = 'src'; sa.href = 'https://www.facebook.com/61591411717322'; sa.target = '_blank'; sa.rel = 'noopener'; sa.textContent = 'المصدر: صفحة برطباط نيوز'; ft.appendChild(sa); a.appendChild(ft);
         box.appendChild(a);
       });
     });
+    setupMore();
   }
   try { var c = JSON.parse(sessionStorage.getItem('bt_live') || 'null'); if (c && Date.now() - c.t < 120000) { render(c.p); return; } } catch (e) {}
   fetch(URL, { method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -103,3 +108,15 @@ document.documentElement.classList.add('js');
     .then(function (rows) { var p = parse(rows); try { sessionStorage.setItem('bt_live', JSON.stringify({ t: Date.now(), p: p })); } catch (e) {} render(p); })
     .catch(function () {});
 })();
+
+function setupMore() {
+  document.querySelectorAll('.post-body:not([data-m])').forEach(function (b) {
+    b.setAttribute('data-m', '1');
+    b.classList.add('clamp');
+    if (b.scrollHeight <= b.clientHeight + 4) { b.classList.remove('clamp'); return; }
+    var btn = document.createElement('button'); btn.type = 'button'; btn.className = 'more-btn'; btn.textContent = 'عرض المزيد';
+    btn.onclick = function () { var c = b.classList.toggle('clamp'); btn.textContent = c ? 'عرض المزيد' : 'عرض أقل'; };
+    b.parentNode.insertBefore(btn, b.nextSibling);
+  });
+}
+window.addEventListener('load', setupMore);
