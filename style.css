@@ -238,3 +238,6 @@ html[data-theme="light"] .more-btn { border-color: rgba(138,90,0,.5); }
 .theme-btn { background: var(--btnbg); color: var(--strong); border: 1px solid var(--line); border-radius: 999px; font: inherit; font-size: 13px; font-weight: 700; padding: 5px 14px; cursor: pointer; white-space: nowrap; }
 .theme-btn:hover { background: var(--hover); }
 @media (max-width: 700px) { header.site .brand { order: 0; } header.site .theme-btn { order: 1; margin-inline-start: auto; } header.site nav.main { order: 2; width: 100%; margin-inline-start: 0; } }
+
+.visits { margin-top: 10px; font-size: 13px; color: var(--ink2); }
+.visits b { color: var(--strong); font-weight: 800; }

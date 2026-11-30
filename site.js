@@ -131,3 +131,33 @@ window.addEventListener('load', setupMore);
   });
   paint();
 })();
+
+/* anonymous visit counter: counts devices only (a yes/no flag on the device), no names, no cookies, no ids */
+(function () {
+  var BASE = 'https://firestore.googleapis.com/v1/projects/bartabat-news/databases/(default)/documents';
+  var SHOW_PUBLIC = true; /* flip to true only when the owner decides the count is shown to everyone */
+  var box = document.getElementById('visits');
+  var today; try { today = new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' }); } catch (e) { return; }
+  function bump(id) {
+    return fetch(BASE + ':commit', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ writes: [{ transform: { document: 'projects/bartabat-news/databases/(default)/documents/stats/' + id,
+        fieldTransforms: [{ fieldPath: 'n', increment: { integerValue: '1' } }] } }] }) });
+  }
+  function get(id) {
+    return fetch(BASE + '/stats/' + id).then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (d) { return d && d.fields && d.fields.n ? parseInt(d.fields.n.integerValue, 10) : 0; }).catch(function () { return 0; });
+  }
+  var jobs = [];
+  try {
+    if (!localStorage.getItem('bt_v')) { localStorage.setItem('bt_v', '1'); jobs.push(bump('total')); }
+    if (localStorage.getItem('bt_d') !== today) { localStorage.setItem('bt_d', today); jobs.push(bump('d-' + today)); }
+  } catch (e) {}
+  Promise.all(jobs.map(function (p) { return p.catch(function () {}); })).then(function () {
+    return Promise.all([get('d-' + today), get('total')]);
+  }).then(function (v) {
+    if (!SHOW_PUBLIC || !box || (!v[1] && !v[0])) return;
+    function ar(n) { return String(n).replace(/\d/g, function (d) { return '٠١٢٣٤٥٦٧٨٩'[d]; }); }
+    box.innerHTML = 'الزوار: اليوم <b>' + ar(v[0]) + '</b> · الإجمالي <b>' + ar(v[1]) + '</b>';
+    box.hidden = false;
+  });
+})();

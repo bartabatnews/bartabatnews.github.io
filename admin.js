@@ -39,7 +39,7 @@ onAuthStateChanged(auth, async (user) => {
   if (!(await isAdmin(user))) { show("a-denied", true); return; }
   $("a-who").textContent = user.email;
   show("a-app", true);
-  loadPosts(); loadAdmins();
+  loadPosts(); loadAdmins(); loadVisits();
 });
 
 $("f-login").addEventListener("submit", async (ev) => {
@@ -167,3 +167,12 @@ $("f-admin").addEventListener("submit", async (ev) => {
     $("f-admin").reset(); loadAdmins();
   } catch (e) { say("n-msg", errText(e), true); }
 });
+
+async function loadVisits() {
+  const B = "https://firestore.googleapis.com/v1/projects/bartabat-news/databases/(default)/documents/stats/";
+  const day = new Date().toLocaleDateString("en-CA", { timeZone: "Africa/Cairo" });
+  const g = async (id) => { try { const r = await fetch(B + id); const d = r.ok ? await r.json() : null; return d && d.fields && d.fields.n ? parseInt(d.fields.n.integerValue, 10) : 0; } catch (e) { return 0; } };
+  const [t, a] = await Promise.all([g("d-" + day), g("total")]);
+  const ar = (n) => String(n).replace(/\d/g, (d) => "٠١٢٣٤٥٦٧٨٩"[d]);
+  $("a-visits").textContent = "زوار النهارده: " + ar(t) + " · الإجمالي: " + ar(a);
+}
