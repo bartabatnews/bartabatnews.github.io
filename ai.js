@@ -2,8 +2,7 @@
 (function () {
   if (/admin\.html$/.test(location.pathname)) return;
   var API = "https://text.pollinations.ai/openai";
-  var GROQ = "https://api.groq.com/openai/v1/chat/completions";
-  var GK = "gsk_h25NWDpE" + "n5xpoSMeobcdWGdyb3FYC9cGtQXswS97Zglc0vBAt6JO";
+  var GROQ = "https://bartabat-ai.mohamedhanymo082.workers.dev/";
   var kb = "", hist = [], busy = false, last = 0;
   var fab = document.createElement("button");
   fab.className = "ai-fab"; fab.type = "button"; fab.setAttribute("aria-label", "اسأل مساعد برطباط");
@@ -59,8 +58,8 @@
     function show(a) { wait.textContent = a; hist.push({ role: "assistant", content: a }); done(); }
     function groq() {
       var ctl = new AbortController(), tm = setTimeout(function () { ctl.abort(); }, 40000);
-      fetch(GROQ, { method: "POST", signal: ctl.signal, headers: { "content-type": "application/json", authorization: "Bearer " + GK },
-        body: JSON.stringify({ model: "openai/gpt-oss-120b", messages: msgsArr, tools: [{ type: "browser_search" }], tool_choice: "auto", reasoning_effort: "low", max_tokens: 1200 }) })
+      fetch(GROQ, { method: "POST", signal: ctl.signal, headers: { "content-type": "application/json" },
+        body: JSON.stringify({ messages: msgsArr }) })
         .then(function (r) { clearTimeout(tm); if (!r.ok) throw new Error(r.status); return r.json(); })
         .then(function (j) { var a = clean(j && j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content); if (!a) throw new Error("empty"); show(a); })
         .catch(function () { clearTimeout(tm); poll(0); });
