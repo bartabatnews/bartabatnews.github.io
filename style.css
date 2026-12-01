@@ -261,3 +261,7 @@ html[data-theme="light"] .more-btn { border-color: rgba(138,90,0,.5); }
 .mrow { display: flex; justify-content: space-between; gap: 8px; width: 100%; padding: 10px 12px; margin: 6px 0; border-radius: 12px; border: 1px solid rgba(255,255,255,.2); background: rgba(255,255,255,.07); color: inherit; font: inherit; cursor: pointer; text-align: right; }
 .mrow.unread { border-color: var(--gold); }
 .mrow small { opacity: .75; }
+
+.chead{display:flex;align-items:center;justify-content:center;gap:12px}
+.chead h3{margin:0}
+.cphoto{width:64px;height:64px;border-radius:50%;object-fit:cover;border:2px solid var(--gold,#d4a73a);flex:none}
