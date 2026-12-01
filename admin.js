@@ -1,6 +1,6 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged, sendPasswordResetEmail, createUserWithEmailAndPassword } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-import { getFirestore, collection, doc, setDoc, deleteDoc, getDoc, getDocs, query, orderBy, limit } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+import { getFirestore, collection, doc, setDoc, deleteDoc, getDoc, getDocs, query, orderBy, limit, onSnapshot, addDoc, updateDoc } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
 const cfg = {
   apiKey: "AIzaSyCJKlMZhQ1s4V5TyvN74zwV91LeXQIDESc",
@@ -39,7 +39,7 @@ onAuthStateChanged(auth, async (user) => {
   if (!(await isAdmin(user))) { show("a-denied", true); return; }
   $("a-who").textContent = user.email;
   show("a-app", true);
-  loadPosts(); loadAdmins(); loadVisits();
+  loadPosts(); loadAdmins(); loadVisits(); startMsgs();
 });
 
 $("f-login").addEventListener("submit", async (ev) => {
@@ -176,3 +176,40 @@ async function loadVisits() {
   const ar = (n) => String(n).replace(/\d/g, (d) => "٠١٢٣٤٥٦٧٨٩"[d]);
   $("a-visits").textContent = "زوار النهارده: " + ar(t) + " · الإجمالي: " + ar(a);
 }
+
+let mUnsub = null, tUnsub = null, curT = null;
+function startMsgs() {
+  if (mUnsub) return;
+  mUnsub = onSnapshot(query(collection(db, "threads"), orderBy("ts", "desc"), limit(60)), (s) => {
+    const list = $("m-list"); list.textContent = ""; let un = 0;
+    s.forEach((d) => {
+      const t = d.data(); if (t.unread) un++;
+      const b = document.createElement("button"); b.type = "button"; b.className = "mrow" + (t.unread ? " unread" : "");
+      const l = document.createElement("span"); l.textContent = (t.name || "زائر " + d.id.slice(0, 5)) + ": " + (t.last || "");
+      const r = document.createElement("small"); r.textContent = new Date(t.ts).toLocaleString("ar-EG", { timeZone: "Africa/Cairo", dateStyle: "short", timeStyle: "short" });
+      b.append(l, r); b.addEventListener("click", () => openThread(d.id)); list.appendChild(b);
+    });
+    if (s.empty) list.textContent = "مفيش رسائل لسه.";
+    $("m-badge").textContent = un ? "(" + un + " جديدة)" : "";
+  }, () => { $("m-list").textContent = "مش قادر أحمّل الرسائل."; });
+}
+function openThread(id) {
+  curT = id; $("m-list").hidden = true; $("m-view").hidden = false;
+  if (tUnsub) tUnsub();
+  tUnsub = onSnapshot(query(collection(db, "threads", id, "msgs"), orderBy("ts")), (s) => {
+    const box = $("m-thread"); box.textContent = "";
+    s.forEach((d) => { const m = d.data(); const b = document.createElement("div"); b.className = "bub " + (m.from === "a" ? "me" : "adm"); b.textContent = m.text; box.appendChild(b); });
+    box.scrollTop = box.scrollHeight;
+  });
+  updateDoc(doc(db, "threads", id), { unread: false }).catch(() => {});
+}
+$("m-back").addEventListener("click", () => { if (tUnsub) tUnsub(); tUnsub = null; curT = null; $("m-view").hidden = true; $("m-list").hidden = false; });
+$("f-reply").addEventListener("submit", async (ev) => {
+  ev.preventDefault(); const text = $("m-text").value.trim(); if (!text || !curT) return;
+  const ts = Date.now();
+  try {
+    await addDoc(collection(db, "threads", curT, "msgs"), { from: "a", text, ts });
+    await updateDoc(doc(db, "threads", curT), { last: "الإدارة: " + text.slice(0, 180), ts, unread: false });
+    $("m-text").value = "";
+  } catch (e) { alert(errText(e)); }
+});
