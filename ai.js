@@ -11,7 +11,7 @@
   box.className = "ai-box"; box.hidden = true;
   box.innerHTML = '<div class="ai-head"><b>مساعد برطباط الذكي</b><button type="button" class="ai-x" aria-label="إغلاق">×</button></div>' +
     '<div class="ai-msgs" id="ai-msgs" role="log" aria-live="polite"></div>' +
-    '<p class="ai-note">ذكاء اصطناعي وممكن يغلط. لأي حاجة مهمة اتأكد، أو ابعت رسالة للإدارة من صفحة <a href="contact.html">تواصل</a>.</p>' +
+    '<p class="ai-note">ذكاء اصطناعي وممكن يغلط. لأي حاجة مهمة اتأكد، أو ابعت رسالة للإدارة من <a href="message.html">صفحة الرسالة</a>.</p>' +
     '<form class="ai-form" id="ai-form"><input id="ai-in" type="text" maxlength="400" autocomplete="off" placeholder="اسأل عن البلد أو الصفحة أو أي حاجة" required><button class="btn gold" type="submit">إرسال</button></form>';
   document.body.appendChild(fab); document.body.appendChild(box);
   var msgs = box.querySelector("#ai-msgs"), form = box.querySelector("#ai-form"), inp = box.querySelector("#ai-in");
