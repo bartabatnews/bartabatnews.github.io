@@ -149,11 +149,11 @@ window.addEventListener('load', setupMore);
   }
   var jobs = [];
   try {
-    if (!localStorage.getItem('bt_v')) { localStorage.setItem('bt_v', '1'); jobs.push(bump('total')); }
-    if (localStorage.getItem('bt_d') !== today) { localStorage.setItem('bt_d', today); jobs.push(bump('d-' + today)); }
+    if (!localStorage.getItem('bt_v2')) { localStorage.setItem('bt_v2', '1'); jobs.push(bump('total2')); }
+    if (localStorage.getItem('bt_d2') !== today) { localStorage.setItem('bt_d2', today); jobs.push(bump('day2-' + today)); }
   } catch (e) {}
   Promise.all(jobs.map(function (p) { return p.catch(function () {}); })).then(function () {
-    return Promise.all([get('d-' + today), get('total')]);
+    return Promise.all([get('day2-' + today), get('total2')]);
   }).then(function (v) {
     if (!SHOW_PUBLIC || !box || (!v[1] && !v[0])) return;
     function ar(n) { return String(n).replace(/\d/g, function (d) { return '٠١٢٣٤٥٦٧٨٩'[d]; }); }
