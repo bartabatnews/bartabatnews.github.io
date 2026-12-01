@@ -5,8 +5,9 @@
 const ALLOWED_ORIGIN = "https://bartabatnews.github.io";
 const MODEL = "openai/gpt-oss-120b";
 const DAILY_LIMIT = 30;
-const MAX_MSGS = 12;
-const MAX_CONTENT = 4000;
+const MAX_MSGS = 14;
+const MAX_CONTENT = 4000;      // user / assistant messages
+const MAX_SYSTEM = 20000;      // system message carries the site knowledge base
 
 export default {
   async fetch(request, env, ctx) {
@@ -27,8 +28,9 @@ export default {
     }
     const msgs = Array.isArray(body.messages) ? body.messages.slice(-MAX_MSGS) : null;
     if (!msgs || !msgs.length ||
-        msgs.some((m) => !m || typeof m.content !== "string" || !m.content.length || m.content.length > MAX_CONTENT ||
-                         (m.role !== "system" && m.role !== "user" && m.role !== "assistant"))) {
+        msgs.some((m) => !m || typeof m.content !== "string" || !m.content.length ||
+                         (m.role !== "system" && m.role !== "user" && m.role !== "assistant") ||
+                         m.content.length > (m.role === "system" ? MAX_SYSTEM : MAX_CONTENT))) {
       return jsonResp({ error: "bad messages" }, 400);
     }
 
