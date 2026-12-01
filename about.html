@@ -46,6 +46,18 @@
     <p>غطّت الصحف مشروعات القرية، منها زيارة رئيس الوزراء لمحطة معالجة الصرف الصحي وأعمال محطة المياه.</p>
     <p class="srcs"><a href="https://www.elwatannews.com/news/details/7584369" target="_blank" rel="noopener">الوطن: محطة صرف صحي برطباط</a> · <a href="https://miniawater.com/news/502" target="_blank" rel="noopener">شركة مياه المنيا: محطة مياه برطباط</a></p>
   </div>
+  <div class="glass reveal pad" id="c-app">
+    <h3>ابعت رسالة للإدارة</h3>
+    <p class="lead small">عندك رسالة أو شكوى أو تعليق على مشكلة؟ اكتبها هنا. رسالتك خاصة، مش بتظهر لأي زائر تاني، والمشرفين على الموقع بس هما اللي بيشوفوها وبيردوا عليك هنا جوه الموقع.</p>
+    <div id="c-thread-wrap" hidden><div id="c-thread" class="thread"></div></div>
+    <form id="c-form" class="aform">
+      <label>اسمك (اختياري)<input id="c-name" type="text" maxlength="60" autocomplete="off"></label>
+      <label>رسالتك<textarea id="c-text" rows="4" maxlength="1000" required placeholder="اكتب رسالتك هنا"></textarea></label>
+      <button class="btn gold" type="submit">إرسال</button>
+    </form>
+    <p id="c-msg" class="amsg" role="status"></p>
+    <p class="lead small">لا تكتب أي بيانات سرية. الموقع بيحفظ رسالتك وردودنا بس، وبيربطها بالجهاز اللي بعتّها منه.</p>
+  </div>
 </section>
 
 </main>
@@ -57,5 +69,6 @@
 </footer>
 <script src="site.js"></script>
 <script src="ai.js"></script>
+<script type="module" src="contact.js"></script>
 </body>
 </html>
