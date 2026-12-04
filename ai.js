@@ -3,7 +3,7 @@
   if (/admin\.html$/.test(location.pathname)) return;
   var API = "https://text.pollinations.ai/openai";
   var GROQ = "https://bartabat-ai.mohamedhanymo082.workers.dev/";
-  var kb = "", hist = [], busy = false, last = 0;
+  var kb = "", kbS = "", kbN = "", hist = [], busy = false, last = 0;
   var fab = document.createElement("button");
   fab.className = "ai-fab"; fab.type = "button"; fab.setAttribute("aria-label", "اسأل مساعد برطباط");
   fab.innerHTML = '<span aria-hidden="true">✨</span> اسأل برطباط';
@@ -19,13 +19,46 @@
     var d = document.createElement("div"); d.className = "ai-m " + (role === "user" ? "me" : "bot"); d.textContent = text;
     msgs.appendChild(d); msgs.scrollTop = msgs.scrollHeight; return d;
   }
+  function nrm(s) { return (s || "").replace(/[\u064B-\u0652\u0640]/g, "").replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي"); }
+  function keys(q) {
+    var stop = /^(ايه|فين|مين|كام|هل|اللي|عن|في|من|علي|على|هو|هي|ده|دي|دا|ازاي|ليه|امتي|يعني)$/;
+    return nrm(q).replace(/[؟?!.,،:]/g, " ").split(/\s+/).map(function (w) { return w.replace(/^(وال|بال|لل|ال|و)(?=.{3})/, ""); }).filter(function (w) { return w.length > 2 && !stop.test(w); });
+  }
+  function score(line, ks) { var n = nrm(line), s = 0; ks.forEach(function (w) { if (n.indexOf(w) > -1) s++; }); return s; }
+  // Stable facts: always keep section headers + site/rules sections; add the best-matching lines. News: newest 4 + best matches.
+  function pick(q) {
+    var ks = keys(q), out = [], sec = "", total = 0;
+    var sl = kbS.split("\n"), scored = [];
+    sl.forEach(function (ln, i) {
+      if (/^== /.test(ln)) { sec = ln; return; }
+      if (!ln.trim()) return;
+      var always = /قواعد|عن الموقع|أرقام مهمة/.test(sec);
+      scored.push({ i: i, ln: ln, sec: sec, sc: always ? 99 : score(ln, ks) });
+    });
+    scored.sort(function (a, b) { return b.sc - a.sc || a.i - b.i; });
+    var chosen = [], cap = 7000;
+    scored.forEach(function (o) { if ((o.sc > 0) && total + o.ln.length < cap) { chosen.push(o); total += o.ln.length; } });
+    chosen.sort(function (a, b) { return a.i - b.i; });
+    var last2 = "";
+    chosen.forEach(function (o) { if (o.sec !== last2) { out.push(o.sec); last2 = o.sec; } out.push(o.ln); });
+    var nl = kbN.split("\n").filter(function (l) { return l.trim(); }), ns = [], nt = 0;
+    nl.forEach(function (l, i) { ns.push({ i: i, l: l, sc: i < 4 ? 50 - i : score(l, ks) }); });
+    ns.sort(function (a, b) { return b.sc - a.sc || a.i - b.i; });
+    var nc = [];
+    ns.forEach(function (o) { if (o.sc > 0 && nc.length < 9 && nt + o.l.length < 4500) { nc.push(o); nt += o.l.length; } });
+    nc.sort(function (a, b) { return a.i - b.i; });
+    out.push("== منشورات الصفحة (الأحدث أولًا، مختارة حسب السؤال) =="); nc.forEach(function (o) { out.push(o.l); });
+    return out.join("\n");
+  }
   var opened = false;
   fab.addEventListener("click", function () {
     box.hidden = !box.hidden;
     if (!box.hidden && !opened) {
       opened = true;
       add("bot", "أهلًا بيك في برطباط نيوز! اسألني عن البلد أو أخبار الصفحة أو أي معلومة عامة، وهرد عليك على طول.");
-      fetch("kb.txt?v=" + Date.now()).then(function (r) { return r.ok ? r.text() : ""; }).then(function (t) { kb = t; }).catch(function () {});
+      var v = Date.now();
+      fetch("kb-stable.txt?v=" + v).then(function (r) { return r.ok ? r.text() : ""; }).then(function (t) { kbS = t; kb = kbS + "\n" + kbN; }).catch(function () {});
+      fetch("kb-news.txt?v=" + v).then(function (r) { return r.ok ? r.text() : ""; }).then(function (t) { kbN = t; kb = kbS + "\n" + kbN; }).catch(function () {});
     }
     if (!box.hidden) inp.focus();
   });
@@ -40,7 +73,7 @@
       "القاعدة الأولى: لو السؤال عن برطباط أو قرى برطباط أو مركز مغاغة أو محافظة المنيا أو الصفحة أو الموقع، اعتمد على ملف المعلومات اللي تحت. الملف مكتوب فيه مصدر كل معلومة وسنتها، فلو المعلومة قديمة (زي تعداد 2006) قول إنها قديمة وإن الأرقام الحالية ممكن تكون اتغيرت.\n" +
       "القاعدة التانية: ممنوع تألّف أسماء أو أرقام تليفونات أو أسعار أو مواعيد أو أحداث مش مكتوبة في الملف. لو حد سأل عن حاجة مش موجودة، قول بصراحة إنك مش متأكد وإن الأفضل يبعت رسالة للإدارة من صفحة تواصل أو يتأكد من الجهة الرسمية.\n" +
       "القاعدة التالتة: لأي سؤال عام بعيد عن البلد (علوم، تاريخ، رياضة، أسعار، أخبار...) جاوب من معرفتك، واستخدم البحث على الإنترنت لو السؤال عن حاجة حديثة أو متغيرة، ونبّه في الآخر بجملة قصيرة إنك ممكن تغلط في المعلومات الحديثة. في الأسئلة الطبية أو القانونية انصح بسؤال مختص.\n" +
-      "ممنوع تساعد في أي حاجة مؤذية أو مسيئة، ولا تدّع إنك إنسان.\n\nمعلومات الموقع:\n" + kb;
+      "ممنوع تساعد في أي حاجة مؤذية أو مسيئة، ولا تدّع إنك إنسان.\n\nمعلومات الموقع:\n" + (kbS ? pick(q) : kb);
     hist.push({ role: "user", content: q }); hist = hist.slice(-8);
     var msgsArr = [{ role: "system", content: sys }].concat(hist);
     function local() {
