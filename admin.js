@@ -187,7 +187,12 @@ function startMsgs() {
       const b = document.createElement("button"); b.type = "button"; b.className = "mrow" + (t.unread ? " unread" : "");
       const l = document.createElement("span"); l.textContent = (t.name || "زائر " + d.id.slice(0, 5)) + ": " + (t.last || "");
       const r = document.createElement("small"); r.textContent = new Date(t.ts).toLocaleString("ar-EG", { timeZone: "Africa/Cairo", dateStyle: "short", timeStyle: "short" });
-      b.append(l, r); b.addEventListener("click", () => openThread(d.id)); list.appendChild(b);
+      b.append(l, r); b.addEventListener("click", () => openThread(d.id));
+      const wrap = document.createElement("div"); wrap.style.cssText = "display:flex;gap:6px;align-items:stretch";
+      b.style.flex = "1";
+      const x = document.createElement("button"); x.type = "button"; x.className = "btn"; x.textContent = "حذف المحادثة"; x.setAttribute("data-del-thread", d.id);
+      x.addEventListener("click", () => delThread(d.id));
+      wrap.append(b, x); list.appendChild(wrap);
     });
     if (s.empty) list.textContent = "مفيش رسائل لسه.";
     $("m-badge").textContent = un ? "(" + un + " جديدة)" : "";
@@ -198,7 +203,9 @@ function openThread(id) {
   if (tUnsub) tUnsub();
   tUnsub = onSnapshot(query(collection(db, "threads", id, "msgs"), orderBy("ts")), (s) => {
     const box = $("m-thread"); box.textContent = "";
-    s.forEach((d) => { const m = d.data(); const b = document.createElement("div"); b.className = "bub " + (m.from === "a" ? "me" : "adm"); b.textContent = m.text; box.appendChild(b); });
+    s.forEach((d) => { const m = d.data(); const b = document.createElement("div"); b.className = "bub " + (m.from === "a" ? "me" : "adm"); const tx = document.createElement("div"); tx.textContent = m.text; b.appendChild(tx);
+      const dx = document.createElement("button"); dx.type = "button"; dx.textContent = "حذف الرسالة"; dx.setAttribute("data-del-msg", d.id); dx.style.cssText = "margin-top:6px;font-size:.75rem;background:none;border:1px solid currentColor;border-radius:6px;color:inherit;opacity:.8;cursor:pointer;padding:2px 8px";
+      dx.addEventListener("click", () => delMsg(id, d.id)); b.appendChild(dx); box.appendChild(b); });
     box.scrollTop = box.scrollHeight;
   });
   updateDoc(doc(db, "threads", id), { unread: false }).catch(() => {});
@@ -213,3 +220,18 @@ $("f-reply").addEventListener("submit", async (ev) => {
     $("m-text").value = "";
   } catch (e) { alert(errText(e)); }
 });
+
+async function delMsg(tid, mid) {
+  if (!confirm("متأكد إنك عايز تحذف الرسالة دي؟ مش هتقدر ترجعها.")) return;
+  try { await deleteDoc(doc(db, "threads", tid, "msgs", mid)); } catch (e) { alert(errText(e)); }
+}
+async function delThread(tid) {
+  if (!confirm("متأكد إنك عايز تحذف المحادثة كلها بكل رسايلها؟ مش هتقدر ترجعها.")) return;
+  try {
+    const ms = await getDocs(collection(db, "threads", tid, "msgs"));
+    for (const d of ms.docs) await deleteDoc(d.ref);
+    await deleteDoc(doc(db, "threads", tid));
+    if (curT === tid) { if (tUnsub) tUnsub(); tUnsub = null; curT = null; $("m-view").hidden = true; $("m-list").hidden = false; }
+  } catch (e) { alert(errText(e)); }
+}
+$("m-delall").addEventListener("click", () => { if (curT) delThread(curT); });
