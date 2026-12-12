@@ -8,9 +8,10 @@ const DAILY_LIMIT = 30;
 const MAX_MSGS = 14;
 const MAX_CONTENT = 4000;      // user / assistant messages
 const MAX_SYSTEM = 20000;      // system message carries the site knowledge base
-const KB_MARKER = "KB-SITE:bartabatnews"; // only the site's own assistant sends this
-const REFUSAL = "أنا مساعد موقع «برطباط نيوز»، وبجاوب بس عن قرية برطباط والمنيا وأخبار الصفحة، من ملف معلومات الموقع. " +
-  "الطلب ده وصل من غير ملف المعلومات، فمش هقدر أرد عليه. افتح المساعد من الموقع نفسه: https://bartabatnews.github.io";
+// Only the sites' own assistants send these markers, inside the knowledge message.
+const KB_MARKERS = ["KB-SITE:bartabatnews", "KB-SITE:tarek-elgendy"];
+const REFUSAL = "أنا مساعد الموقع، وبجاوب بس عن محتوى الموقع من ملف معلوماته. " +
+  "الطلب ده وصل من غير ملف المعلومات، فمش هقدر أرد عليه. افتح المساعد من الموقع نفسه.";
 
 export default {
   async fetch(request, env, ctx) {
@@ -38,7 +39,8 @@ export default {
     }
 
     // No site knowledge file -> refuse politely instead of answering from web search.
-    const hasKb = msgs.some((m) => m.role === "system" && m.content.indexOf(KB_MARKER) > -1);
+    const hasKb = msgs.some((m) => m.role === "system" &&
+      KB_MARKERS.some((marker) => m.content.indexOf(marker) > -1));
     if (!hasKb) {
       return jsonResp({
         refused: true,
