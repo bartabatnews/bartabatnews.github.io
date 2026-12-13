@@ -1,3 +1,4 @@
+# Bartabat News and companion site sitemaps
 User-agent: *
 Allow: /
 Sitemap: https://bartabatnews.github.io/sitemap.xml
