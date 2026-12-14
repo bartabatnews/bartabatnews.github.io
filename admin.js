@@ -102,7 +102,7 @@ $("f-post").addEventListener("submit", async (ev) => {
   $("p-go").disabled = true; say("p-msg", "جاري النشر...");
   try {
     await setDoc(doc(collection(db, "posts")), data);
-    say("p-msg", "تم النشر. هيظهر في صفحة الأخبار والرئيسية خلال دقيقتين.");
+    say("p-msg", "اتحفظت هنا كمسودة عندك. النشر على الموقع بيتم تلقائيًا من صفحة الفيسبوك.");
     $("f-post").reset(); imgs = []; $("p-prev").innerHTML = "";
     sessionStorage.removeItem("bt_live"); loadPosts();
   } catch (e) { say("p-msg", errText(e), true); }
@@ -112,22 +112,18 @@ $("f-post").addEventListener("submit", async (ev) => {
 async function loadPosts() {
   const box = $("a-posts"); box.textContent = "...";
   try {
-    const s = await getDocs(query(collection(db, "posts"), orderBy("ts", "desc"), limit(30)));
+    const r = await fetch("posts.json?t=" + Date.now(), { cache: "no-store" });
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    const list = await r.json();
     box.textContent = "";
-    if (s.empty) { box.textContent = "لسه مفيش أخبار منشورة من هنا."; return; }
-    s.forEach((d) => {
-      const p = d.data();
+    if (!list.length) { box.textContent = "مفيش أخبار على الموقع دلوقتي."; return; }
+    list.forEach((p) => {
       const row = document.createElement("div"); row.className = "arow";
       const t = document.createElement("div"); t.className = "atxt";
-      t.textContent = "[" + p.tag + "] " + (p.date || "") + " · " + String(p.text).slice(0, 90);
-      const b = document.createElement("button"); b.className = "btn danger"; b.type = "button"; b.textContent = "حذف";
-      b.addEventListener("click", async () => {
-        if (!confirm("متأكد إنك عايز تحذف الخبر ده؟")) return;
-        try { await deleteDoc(d.ref); sessionStorage.removeItem("bt_live"); loadPosts(); } catch (e) { alert(errText(e)); }
-      });
-      row.append(t, b); box.appendChild(row);
+      t.textContent = "[" + (p.tag || "") + "] " + (p.date || "") + " · " + String(p.text || "").replace(/\n/g, " ").slice(0, 90);
+      row.appendChild(t); box.appendChild(row);
     });
-  } catch (e) { box.textContent = errText(e); }
+  } catch (e) { box.textContent = "مش قادر أقرا قائمة الأخبار: " + ((e && e.message) || e); }
 }
 
 async function loadAdmins() {
