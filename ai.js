@@ -3,7 +3,7 @@
   if (/admin\.html$/.test(location.pathname)) return;
   var API = "https://text.pollinations.ai/openai";
   var GROQ = "https://bartabat-ai.mohamedhanymo082.workers.dev/";
-  var kb = "", kbS = "", kbN = "", hist = [], busy = false, last = 0;
+  var kb = "", kbS = "", kbN = "", hist = [], busy = false, last = 0, kbState = "idle", pending = "", kbErrShown = false;
   var fab = document.createElement("button");
   fab.className = "ai-fab"; fab.type = "button"; fab.setAttribute("aria-label", "اسأل مساعد برطباط");
   fab.innerHTML = '<span aria-hidden="true">✨</span> اسأل برطباط';
@@ -50,15 +50,35 @@
     out.push("== منشورات الصفحة (الأحدث أولًا، مختارة حسب السؤال) =="); nc.forEach(function (o) { out.push(o.l); });
     return out.join("\n");
   }
+  // Knowledge loading is a hard gate: no question is sent while the file is missing or still loading.
+  function kbUsable(t) { return typeof t === "string" && t.replace(/\s+/g, "").length > 0; }
+  function kbError() {
+    if (kbErrShown) return; kbErrShown = true;
+    var d = document.createElement("div"); d.className = "ai-m bot";
+    d.textContent = "معلش، معلومات الموقع مش محمّلة، فمش هبعت سؤالك من غيرها. دوس الزرار اللي تحت وجرب تاني.";
+    var b = document.createElement("button"); b.type = "button"; b.className = "btn gold ai-retry"; b.textContent = "جرب تحميل المعلومات تاني";
+    b.addEventListener("click", function () { if (d.parentNode) d.parentNode.removeChild(d); loadKb(); });
+    d.appendChild(b); msgs.appendChild(d); msgs.scrollTop = msgs.scrollHeight;
+  }
+  function loadKb() {
+    kbState = "loading"; kbErrShown = false;
+    var v = Date.now(), left = 2, ok = false;
+    function finish() {
+      left--; if (left > 0) return;
+      if (ok && kbUsable(kbS)) { kbState = "ready"; if (pending) { var q = pending; pending = ""; ask(q); } }
+      else { kbState = "error"; kbError(); }
+    }
+    function got(txt, isStable) { if (isStable) kbS = txt; else kbN = txt; kb = kbS + "\n" + kbN; if (isStable && kbUsable(txt)) ok = true; finish(); }
+    fetch("kb-stable.txt?v=" + v).then(function (r) { return r.ok ? r.text() : ""; }).then(function (t) { got(t, true); }).catch(function () { finish(); });
+    fetch("kb-news.txt?v=" + v).then(function (r) { return r.ok ? r.text() : ""; }).then(function (t) { got(t, false); }).catch(function () { finish(); });
+  }
   var opened = false;
   fab.addEventListener("click", function () {
     box.hidden = !box.hidden;
     if (!box.hidden && !opened) {
       opened = true;
       add("bot", "أهلًا بيك في برطباط نيوز! اسألني عن البلد أو أخبار الصفحة أو أي معلومة عامة، وهرد عليك على طول.");
-      var v = Date.now();
-      fetch("kb-stable.txt?v=" + v).then(function (r) { return r.ok ? r.text() : ""; }).then(function (t) { kbS = t; kb = kbS + "\n" + kbN; }).catch(function () {});
-      fetch("kb-news.txt?v=" + v).then(function (r) { return r.ok ? r.text() : ""; }).then(function (t) { kbN = t; kb = kbS + "\n" + kbN; }).catch(function () {});
+      loadKb();
     }
     if (!box.hidden) inp.focus();
   });
@@ -67,12 +87,22 @@
     ev.preventDefault();
     var q = inp.value.trim(); if (!q || busy) return;
     if (Date.now() - last < 2500) return;
+    if (kbState !== "ready" || !kbUsable(kbS)) {
+      pending = q; inp.value = "";
+      if (kbState === "loading") { add("bot", "بجهز معلومات الموقع، استنى لحظة وأنا هرد على سؤالك."); }
+      else { add("bot", "معلش، معلومات الموقع لسه مش محمّلة، فمش هبعت سؤالك من غيرها. جرّب التحميل تاني من الزرار تحت."); kbError(); }
+      return;
+    }
+    ask(q);
+  });
+  function ask(q) {
     last = Date.now(); busy = true; inp.value = ""; add("user", q);
     var wait = add("bot", "بفكر...");
     var sys = "أنت مساعد موقع «برطباط نيوز»، موقع صفحة أخبار قرية برطباط (مركز مغاغة، محافظة المنيا، مصر). رد بالعربية المصرية البسيطة بأسلوب ودود ومختصر وواضح.\n" +
       "القاعدة الأولى: لو السؤال عن برطباط أو قرى برطباط أو مركز مغاغة أو محافظة المنيا أو الصفحة أو الموقع، اعتمد على ملف المعلومات اللي تحت. الملف مكتوب فيه مصدر كل معلومة وسنتها، فلو المعلومة قديمة (زي تعداد 2006) قول إنها قديمة وإن الأرقام الحالية ممكن تكون اتغيرت.\n" +
       "القاعدة التانية: ممنوع تألّف أسماء أو أرقام تليفونات أو أسعار أو مواعيد أو أحداث مش مكتوبة في الملف. لو حد سأل عن حاجة مش موجودة، قول بصراحة إنك مش متأكد وإن الأفضل يبعت رسالة للإدارة من صفحة تواصل أو يتأكد من الجهة الرسمية.\n" +
       "القاعدة التالتة: لأي سؤال عام بعيد عن البلد (علوم، تاريخ، رياضة، أسعار، أخبار...) جاوب من معرفتك، واستخدم البحث على الإنترنت لو السؤال عن حاجة حديثة أو متغيرة، ونبّه في الآخر بجملة قصيرة إنك ممكن تغلط في المعلومات الحديثة. لو نتايج البحث على الإنترنت اختلفت مع ملف الموقع في حاجة عن برطباط أو مغاغة أو المنيا، اعتمد على ملف الموقع وقول إن ده اللي عندنا في الموقع. في الأسئلة الطبية أو القانونية انصح بسؤال مختص.\n" +
+      "القاعدة الرابعة: لو حد سأل عن عنوان الموقع أو إنه شغال، العنوان الرسمي الوحيد هو https://bartabatnews.github.io وبس. ممنوع تذكر أي دومين تاني، وممنوع تقول إن الموقع مش متاح بناءً على نتائج بحث إنترنت.\n" +
       "ممنوع تساعد في أي حاجة مؤذية أو مسيئة، ولا تدّع إنك إنسان.\n\nمعلومات الموقع:\nKB-SITE:bartabatnews\n" + (kbS ? pick(q) : "");
     hist.push({ role: "user", content: q }); hist = hist.slice(-8);
     var msgsArr = [{ role: "system", content: sys }].concat(hist);
@@ -122,5 +152,5 @@
         .catch(function () { clearTimeout(tm); fail(); });
     }
     groq();
-  });
+  }
 })();
